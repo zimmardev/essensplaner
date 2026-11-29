@@ -27,14 +27,25 @@ Builds aus und erklärt seine Ergebnisse. Folgefragen laufen in derselben Sessio
 
 ## Lokal ausführen
 
+Voraussetzung: dein Mistral-Account braucht **Pay-as-you-go** (API-Zugang);
+das kostenlose Vibe-/Studio-Budget (z. B. 8,50 €/Monat) deckt die Agent-API
+nicht. Modell-Verbrauch wird nach Token abgerechnet; ein Spending-Limit im
+[Admin-Panel](https://admin.mistral.ai) begrenzt das Maximum.
+
+Ohne Cloud-Sandbox, direkt im aktuellen Ordner (deinem Projekt-Repository):
+
 ```bash
 echo 'MISTRAL_API_KEY=<dein-key>' > .env
+echo 'CODING_AGENT_SANDBOX=local' >> .env
 uv run --env-file .env agents chat      # interaktiver Chat im Terminal
 uv run --env-file .env agents chat -m "Erkläre die Projektstruktur"
 ```
 
 Jeder `agents chat`-Start ist eine eigene Session; innerhalb des Chats merkt
-sich der Agent alles.
+sich der Agent alles. Im Lokal-Modus laufen seine Befehle direkt auf deinem
+Rechner im aktuellen Verzeichnis — die Permission-Policy erlaubt Lesen,
+Editieren und die Befehls-Allowlist; alles andere (auch verkettete Befehle)
+musst du im Chat freigeben. Nichts läuft außerhalb des Projektordners.
 
 Tests (kein API-Key nötig):
 
@@ -42,10 +53,15 @@ Tests (kein API-Key nötig):
 ALLOW_DANGEROUS_LOCAL_HOST=1 uv run python -m unittest test_coding_agent -v
 ```
 
-## Auf Mistral Cloud bereitstellen (verwaltetes Deployment)
+Modell: Standard ist `mistral-medium-latest` (`CODING_AGENT_MODEL` überschreibt,
+z. B. `magistral-medium-latest` für stärkeres Reasoning). `mistral-large-4`
+braucht einen höheren Tarif.
+
+## Auf Mistral Cloud bereitstellen (verwaltetes Deployment, optional)
 
 Voraussetzungen:
 
+- **Pay-as-you-go aktiviert** (Free-Plan: Cap 0 managed Deployments → 403),
 - GitHub-Repository mit diesem Projekt und verbundener GitHub-Connector im
   Mistral Studio (die Plattform klont das Projekt darüber).
 - `MISTRAL_API_KEY` eines Nutzers mit Workflows-Rolle (z. B. Developer) und —

@@ -8,6 +8,8 @@ sandbox file tools, everything else through single, reviewable bash commands,
 gated by a permission policy that asks before anything unlisted.
 """
 
+import os
+
 from mistralai import agents
 
 INSTRUCTIONS = """\
@@ -130,20 +132,28 @@ BUILD_AND_TEST = (
 )
 
 
+def default_environment():
+    """MistralSandbox for deployment; set CODING_AGENT_SANDBOX=local to run
+    in the current directory without a cloud sandbox."""
+    if os.environ.get("CODING_AGENT_SANDBOX") == "local":
+        return agents.DangerousLocalSandbox(workspace=os.getcwd())
+    return agents.MistralSandbox(
+        network=agents.Network.all(),
+        hooks=[
+            agents.pattern.sandbox_hook.GitIdentity(
+                name="Coding Agent",
+                email="coding-agent@users.noreply.github.com",
+            ),
+        ],
+    )
+
+
 def build_agent(environment=None) -> agents.Agent:
     """Build the coding agent, optionally with another sandbox for tests."""
     if environment is None:
-        environment = agents.MistralSandbox(
-            network=agents.Network.all(),
-            hooks=[
-                agents.pattern.sandbox_hook.GitIdentity(
-                    name="Coding Agent",
-                    email="coding-agent@users.noreply.github.com",
-                ),
-            ],
-        )
+        environment = default_environment()
     return agents.Agent(
-        model="mistral-large-4",
+        model=os.environ.get("CODING_AGENT_MODEL", "mistral-medium-latest"),
         name="coding-agent",
         description=(
             "Conversational coding agent: clarifies requirements, understands an "
